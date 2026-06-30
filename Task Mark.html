@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Task Mark ✓</title>
+
+    <link rel="icon" type="image" href="./logo.png" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2322c55e'/%3E%3Ctext x='50' y='68' font-size='50' text-anchor='middle' fill='white' font-family='sans-serif'%3E✓%3C/text%3E%3C/svg%3E" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="manifest" href="./manifest.json" />
+
+    <meta name="theme-color" content="#22c55e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="application-name" content="Task Mark" />
+    <meta name="apple-mobile-web-app-title" content="Task Mark ✓" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js">
+    </script>
+
+    <style>
+        :root {
+            --bg: #eef2fa;
+            --bg-gradient: linear-gradient(145deg, #eef2fa 0%, #dce5f0 100%);
+            --card-bg: rgba(255, 255, 255, 0.98);
+            --header-bg: white;
+            --border-light: #eef3fc;
+            --text-primary: #1a2a44;
+            --text-secondary: #4a5a70;
+            --text-tertiary: #5c6f8c;
+            --badge-bg: #16a34a;
+            --badge-text: white;
+            --input-bg: #f8fafd;
+            --input-border: #e2edf7;
+            --filter-bg: #f1f5f9;
+            --filter-active-bg: white;
+            --btn-add: #16a34a;
+            --btn-add-hover: #15803d;
+            --task-bg: #ffffff;
+            --task-border: #eef3fc;
+            --task-hover-bg: #fefefe;
+            --task-hover-border: #cddef0;
+            --completed-text: #93a9c5;
+            --delete-color: #b9cadf;
+            --delete-hover-bg: #ffe8e8;
+            --delete-hover-color: #e06c6c;
+            --footer-bg: white;
+            --footer-border: #ecf3fa;
+            --counter-bg: #ecf3fa;
+            --shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.2);
+            --transition: all 0.2s;
+            --accent: #22c55e;
+            --accent-dark: #16a34a;
+            --glow-green: rgba(34, 197, 94, 0.0);
+            --placeholder-color: #94a3b8;
+            --checkbox-bg: #f8fafd;
+            --checkbox-border: #cbd5e1;
+            --checkbox-checked-bg: #22c55e;
+            --checkbox-checkmark: white;
+        }
+        .dark {
+            --bg: #1a202c;
+            --bg-gradient: linear-gradient(145deg, #1a202c 0%, #2d3748 100%);
+            --card-bg: rgba(30, 41, 59, 0.98);
+            --header-bg: #1e293b;
+            --border-light: #334155;
+            --text-primary: #e2e8f0;
+            --text-secondary: #cbd5e1;
+            --text-tertiary: #94a3b8;
+            --badge-bg: #22c55e;
+            --badge-text: #1a2e1a;
+            --input-bg: #2d3748;
+            --input-border: #4a5568;
+            --filter-bg: #334155;
+            --filter-active-bg: #475569;
+            --btn-add: #22c55e;
+            --btn-add-hover: #16a34a;
+            --task-bg: #1e293b;
+            --task-border: #334155;
+            --task-hover-bg: #293548;
+            --task-hover-border: #4a5568;
+            --completed-text: #7e8da6;
+            --delete-color: #6b7c93;
+            --delete-hover-bg: #4a3540;
+            --delete-hover-color: #f87171;
+            --footer-bg: #1e293b;
+            --footer-border: #334155;
+            --counter-bg: #334155;
+            --shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.5);
+            --accent: #22c55e;
+            --accent-dark: #16a34a;
+            --glow-green: rgba(34, 197, 94, 0.0);
+            --placeholder-color: #64748b;
+            --checkbox-bg: #334155;
+            --checkbox-border: #556677;
+            --checkbox-checked-bg: #22c55e;
+            --checkbox-checkmark: white;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        input,
+        textarea,
+        .task-text,
+        .hijri-date,
+        .gregorian-date,
+        .local-time,
+        .empty-state {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+        body {
+            background: var(--bg-gradient);
+            font-family: 'Cairo', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+            padding: 0;
+            overscroll-behavior: none;
+        }
+        .task-dashboard {
+            width: 100%;
+            height: 100%;
+            max-width: 850px;
+            background: var(--card-bg);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            border-radius: 0;
+        }
+        @media (min-width: 768px) {
+            body {
+                padding: 2rem 1.5rem;
+            }
+            .task-dashboard {
+                height: auto;
+                max-height: 95vh;
+                border-radius: 2rem;
+            }
+        }
+        .logo-bar {
+            background: linear-gradient(135deg, #16a34a 0%, #22c55e 50%, #4ade80 100%);
+            padding: 0.6rem 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 12px;
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+            min-height: 56px;
+        }
+        .logo-bar .logo-icon {
+            font-size: 2rem;
+            color: white;
+        }
+        .logo-bar span {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        @media (min-width: 768px) {
+            .logo-bar {
+                padding: 0.8rem 2rem;
+                font-size: 1.2rem;
+            }
+            .logo-bar .logo-icon {
+                font-size: 2.5rem;
+            }
+            .logo-bar span {
+                font-size: 2rem;
+            }
+        }
+        .scrollable-content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            padding: 1rem 1.2rem;
+            background: var(--header-bg);
+            border-bottom: 1px solid var(--border-light);
+            flex-shrink: 0;
+        }
+        @media (min-width: 768px) {
+            .header {
+                padding: 1.5rem 2rem 1rem 2rem;
+            }
+        }
+        .title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-bottom: 0.6rem;
+        }
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+        @media (min-width: 768px) {
+            h1 {
+                font-size: 1.9rem;
+            }
+        }
+        h1 .title-check {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            color: white;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            font-weight: 900;
+            box-shadow: 0 3px 12px rgba(22, 163, 74, 0.3);
+            flex-shrink: 0;
+        }
+        @media (min-width: 768px) {
+            h1 .title-check {
+                width: 42px;
+                height: 42px;
+                font-size: 1.5rem;
+            }
+        }
+        .action-icons {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .reminder-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--filter-bg);
+            padding: 0.15rem 0.5rem;
+            border-radius: 40px;
+        }
+        .reminder-controls input {
+            background: var(--filter-active-bg);
+            border: none;
+            padding: 0.35rem 0.4rem;
+            border-radius: 30px;
+            font-family: inherit;
+            font-size: 0.7rem;
+            color: var(--text-primary);
+            outline: none;
+            min-width: 70px;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .reminder-controls button {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 0.7rem;
+            padding: 0.3rem 0.5rem;
+            border-radius: 30px;
+            background: var(--badge-bg);
+            color: white;
+            transition: 0.2s;
+            touch-action: manipulation;
+            min-height: 32px;
+            white-space: nowrap;
+        }
+        .icon-btn {
+            background: var(--filter-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            padding: 0.4rem 0.7rem;
+            border-radius: 40px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+            font-weight: 500;
+            font-family: inherit;
+            touch-action: manipulation;
+            min-height: 40px;
+            white-space: nowrap;
+        }
+        @media (min-width: 768px) {
+            .icon-btn {
+                font-size: 1rem;
+                padding: 0.4rem 0.9rem;
+            }
+        }
+        .icon-btn.install-btn {
+            background: #d4fce4;
+            border-color: #22c55e;
+            color: #16a34a;
+            font-weight: 600;
+            display: none;
+        }
+        .icon-btn.install-btn.show {
+            display: inline-flex;
+        }
+        .notif-btn.active {
+            background: #d4fce4;
+            border-color: #22c55e;
+            color: #16a34a;
+        }
+        .notif-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: var(--filter-bg);
+            border-color: var(--input-border);
+            color: var(--text-tertiary);
+        }
+        .lang-toggle {
+            min-width: 75px;
+            justify-content: center;
+        }
+        .day-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--filter-bg);
+            padding: 0.25rem 0.6rem 0.25rem 1rem;
+            border-radius: 60px;
+            direction: ltr;
+            flex-wrap: wrap;
+        }
+        .day-name-badge {
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            padding: 0.25rem 0.8rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        @media (min-width: 768px) {
+            .day-name-badge {
+                font-size: 0.85rem;
+                padding: 0.3rem 1rem;
+            }
+        }
+        .date-picker-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .date-picker-wrap label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--badge-bg);
+            white-space: nowrap;
+        }
+        #dateSelector {
+            border: none;
+            background: var(--filter-active-bg);
+            padding: 0.35rem 0.6rem;
+            border-radius: 40px;
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            touch-action: manipulation;
+            min-height: 36px;
+        }
+        @media (min-width: 768px) {
+            #dateSelector {
+                font-size: 0.85rem;
+                padding: 0.4rem 0.8rem;
+            }
+        }
+        .extra-info-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-top: 0.6rem;
+            gap: 8px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: var(--input-bg);
+            padding: 0.4rem 0.8rem;
+            border-radius: 40px;
+            border: 1px solid var(--input-border);
+        }
+        @media (min-width: 768px) {
+            .extra-info-row {
+                font-size: 0.85rem;
+                padding: 0.5rem 1rem;
+            }
+        }
+        .hijri-date,
+        .gregorian-date,
+        .local-time {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .separator-dot {
+            width: 4px;
+            height: 4px;
+            background: var(--badge-bg);
+            border-radius: 50%;
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+        .local-time {
+            direction: ltr;
+        }
+        #notificationBanner {
+            display: none;
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #92400e;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        #notificationBanner.visible {
+            display: flex !important;
+        }
+        .dark #notificationBanner {
+            background: #3f3a22;
+            border-color: #b8860b;
+            color: #fbbf24;
+        }
+        .dark #iosInstallBanner {
+            background: #0f172a;
+            border-color: #0284c7;
+            color: #38bdf8;
+        }
+        #iosInstallBanner {
+            display: none;
+            background: #e0f2fe;
+            border: 1px solid #0284c7;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #0369a1;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        .add-task-area {
+            padding: 0.8rem 1.2rem 0.3rem 1.2rem;
+            background: var(--header-bg);
+            flex-shrink: 0;
+        }
+        @media (min-width: 768px) {
+            .add-task-area {
+                padding: 1.2rem 2rem 0.5rem 2rem;
+            }
+        }
+        .input-group {
+            display: flex;
+            gap: 8px;
+            background: var(--input-bg);
+            border-radius: 80px;
+            padding: 4px 4px 4px 16px;
+            border: 1px solid var(--input-border);
+            transition: var(--transition);
+            margin-bottom: 8px;
+        }
+        .input-group:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
+        }
+        #taskInput {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 0.8rem 0;
+            font-size: 0.95rem;
+            font-weight: 500;
+            outline: none;
+            font-family: inherit;
+            color: var(--text-primary);
+            -webkit-user-select: text;
+            user-select: text;
+            min-width: 0;
+        }
+        #taskInput::placeholder {
+            color: var(--placeholder-color);
+            opacity: 1;
+        }
+        @media (min-width: 768px) {
+            #taskInput {
+                font-size: 1rem;
+                padding: 0.9rem 0;
+            }
+        }
+        .add-btn {
+            background: var(--btn-add);
+            border: none;
+            color: white;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            touch-action: manipulation;
+            flex-shrink: 0;
+        }
+        @media (min-width: 768px) {
+            .add-btn {
+                width: 48px;
+                height: 48px;
+                min-width: 48px;
+                font-size: 1.1rem;
+            }
+        }
+        .add-btn:hover {
+            background: var(--btn-add-hover);
+            transform: scale(0.96);
+        }
+        .add-btn:active {
+            transform: scale(0.9);
+        }
+        .filter-bar {
+            padding: 0.2rem 1.2rem 0rem 1.2rem;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--header-bg);
+            flex-shrink: 0;
+        }
+        @media (min-width: 768px) {
+            .filter-bar {
+                padding: 0.2rem 2rem 0rem 2rem;
+                gap: 12px;
+            }
+        }
+        .filters {
+            display: flex;
+            gap: 6px;
+            background: var(--filter-bg);
+            padding: 4px;
+            border-radius: 60px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            border: none;
+            background: transparent;
+            padding: 0.4rem 0.8rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.2s;
+            color: var(--text-tertiary);
+            font-family: inherit;
+            touch-action: manipulation;
+            min-height: 34px;
+            white-space: nowrap;
+        }
+        @media (min-width: 768px) {
+            .filter-btn {
+                font-size: 0.8rem;
+                padding: 0.5rem 1.2rem;
+            }
+        }
+        .filter-btn.active {
+            background: var(--filter-active-bg);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .badge-count {
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            font-size: 0.65rem;
+            padding: 0.1rem 0.45rem;
+            border-radius: 20px;
+            margin-right: 4px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .clear-completed,
+        .clear-all,
+        .export-btn {
+            background: transparent;
+            border: 1px solid var(--input-border);
+            padding: 0.35rem 0.7rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-tertiary);
+            background: var(--input-bg);
+            touch-action: manipulation;
+            min-height: 34px;
+            white-space: nowrap;
+        }
+        @media (min-width: 768px) {
+            .clear-completed,
+            .clear-all,
+            .export-btn {
+                font-size: 0.75rem;
+                padding: 0.4rem 1rem;
+            }
+        }
+        .clear-completed {
+            color: #8a5a5a;
+        }
+        .clear-completed:hover {
+            background: #fff0f0;
+            border-color: #d4b6b6;
+            color: #b44;
+        }
+        .clear-all {
+            color: #a05c5c;
+        }
+        .clear-all:hover {
+            background: #ffe5e5;
+            border-color: #e0b0b0;
+            color: #c33;
+        }
+
+        .drag-handle {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 2px;
+            width: 16px;
+            height: 12px;
+            cursor: grab;
+            opacity: 0.4;
+            transition: opacity 0.2s;
+            flex-shrink: 0;
+            touch-action: none;
+        }
+        .drag-handle:hover {
+            opacity: 0.8;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+            opacity: 0.9;
+        }
+        .drag-handle-dot {
+            width: 3px;
+            height: 3px;
+            background: var(--text-tertiary);
+            border-radius: 50%;
+        }
+
+        .task-item {
+            position: relative;
+            overflow: visible;
+            border-right: 4px solid transparent;
+            transition: var(--transition), border-right-color 0.3s, box-shadow 0.4s, background 0.3s;
+        }
+        .task-item.color-accent {
+            border-right-width: 4px;
+            border-right-style: solid;
+        }
+        .task-item.completed-glow {
+            box-shadow: 0 0 18px 2px var(--glow-green, rgba(34, 197, 94, 0.35));
+            border-right-color: #22c55e !important;
+        }
+        .dark .task-item.completed-glow {
+            box-shadow: 0 0 22px 4px rgba(34, 197, 94, 0.45);
+        }
+
+        @keyframes checkTrailPop {
+            0% {
+                transform: scale(0.4);
+                opacity: 1;
+            }
+            40% {
+                transform: scale(1.6);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        @keyframes checkGlowPulse {
+            0% {
+                box-shadow: 0 0 0px 0px rgba(34, 197, 94, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 20px 6px rgba(34, 197, 94, 0.35);
+            }
+            100% {
+                box-shadow: 0 0 8px 2px rgba(34, 197, 94, 0.15);
+            }
+        }
+        @keyframes greenRipple {
+            0% {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 18px rgba(34, 197, 94, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+            }
+        }
+        .task-item.just-checked {
+            animation: greenRipple 0.7s ease-out;
+        }
+        .task-checkbox:checked {
+            animation: checkTrailPop 0.35s ease;
+        }
+
+        .task-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.96);
+            border-style: dashed;
+            border-color: var(--accent);
+        }
+        .task-item.drag-over {
+            border-top: 3px solid var(--accent);
+            border-radius: 1rem;
+        }
+
+        .reminders-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #d4fce4;
+            color: #16a34a;
+            padding: 0.2rem 0.7rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            white-space: nowrap;
+            animation: remindPulse 2s ease-in-out infinite;
+        }
+        .dark .reminders-indicator {
+            background: #14532d;
+            color: #4ade80;
+        }
+        @keyframes remindPulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.65;
+            }
+        }
+        .reminders-indicator.inactive {
+            background: var(--filter-bg);
+            color: var(--text-tertiary);
+            animation: none;
+        }
+
+        .tasks-container {
+            padding: 0.4rem 1.2rem 0.8rem 1.2rem;
+            background: var(--header-bg);
+            flex-shrink: 0;
+        }
+        @media (min-width: 768px) {
+            .tasks-container {
+                padding: 0.5rem 1.5rem 1rem 2rem;
+            }
+        }
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-left: 0;
+        }
+        @media (min-width: 768px) {
+            .task-list {
+                max-height: 440px;
+                gap: 12px;
+            }
+        }
+        @media (max-height: 700px) {
+            .task-list {
+                max-height: 200px;
+            }
+        }
+        @media (min-height: 701px) and (max-height: 850px) {
+            .task-list {
+                max-height: 300px;
+            }
+        }
+        .task-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .task-list::-webkit-scrollbar-track {
+            background: var(--filter-bg);
+            border-radius: 10px;
+        }
+        .task-list::-webkit-scrollbar-thumb {
+            background: var(--border-light);
+            border-radius: 10px;
+        }
+        .task-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            background: var(--task-bg);
+            padding: 0.5rem 0.75rem;
+            border-radius: 1rem;
+            border: 1px solid var(--task-border);
+            transition: var(--transition);
+            cursor: default;
+            touch-action: manipulation;
+        }
+        @media (min-width: 768px) {
+            .task-item {
+                padding: 0.6rem 1rem;
+                border-radius: 1.2rem;
+                gap: 16px;
+            }
+        }
+        .task-item:hover {
+            border-color: var(--task-hover-border);
+            background: var(--task-hover-bg);
+        }
+        @media (min-width: 768px) {
+            .task-item:hover {
+                transform: translateX(-3px);
+                box-shadow: 0 6px 14px -10px rgba(0, 0, 0, 0.1);
+            }
+        }
+        .task-item:active {
+            transform: scale(0.98);
+        }
+
+        .task-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            min-width: 22px;
+            background: var(--checkbox-bg);
+            border: 2px solid var(--checkbox-border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+            outline: none;
+            accent-color: transparent;
+        }
+        .task-checkbox:hover {
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+        }
+        .task-checkbox:checked {
+            background: var(--checkbox-checked-bg);
+            border-color: var(--checkbox-checked-bg);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
+            background-size: 15px;
+            background-position: center;
+            background-repeat: no-repeat;
+            box-shadow: 0 0 10px 2px rgba(34, 197, 94, 0.3);
+        }
+        .task-checkbox:checked:hover {
+            box-shadow: 0 0 14px 4px rgba(34, 197, 94, 0.4);
+        }
+        @media (min-width: 768px) {
+            .task-checkbox {
+                width: 22px;
+                height: 22px;
+                min-width: 22px;
+                border-radius: 7px;
+            }
+            .task-checkbox:checked {
+                background-size: 16px;
+            }
+        }
+        .task-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .task-text {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+        @media (min-width: 768px) {
+            .task-text {
+                font-size: 1rem;
+            }
+        }
+        .task-text.completed {
+            text-decoration: line-through;
+            color: var(--completed-text);
+            font-weight: 400;
+        }
+        .edit-btn,
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--delete-color);
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 8px;
+            border-radius: 50%;
+            transition: opacity 0.2s, background 0.2s, color 0.2s;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            flex-shrink: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+        @media (min-width: 768px) {
+            .edit-btn,
+            .delete-btn {
+                font-size: 1rem;
+                width: 44px;
+                height: 44px;
+                min-width: 44px;
+            }
+        }
+        .task-item:hover .edit-btn,
+        .task-item:hover .delete-btn {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .edit-btn:hover {
+            background: var(--delete-hover-bg);
+            color: var(--accent-dark);
+        }
+        .delete-btn:hover {
+            background: var(--delete-hover-bg);
+            color: var(--delete-hover-color);
+        }
+        .empty-state {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--text-tertiary);
+            font-weight: 500;
+            background: var(--input-bg);
+            border-radius: 1.5rem;
+        }
+        @media (min-width: 768px) {
+            .empty-state {
+                padding: 2.5rem 1rem;
+            }
+        }
+        .stats-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem 1.2rem 1rem 1.2rem;
+            background: var(--footer-bg);
+            border-top: 1px solid var(--footer-border);
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        @media (min-width: 768px) {
+            .stats-footer {
+                padding: 0.8rem 2rem 1.2rem 2rem;
+                font-size: 0.8rem;
+            }
+        }
+        .tasks-left {
+            background: var(--counter-bg);
+            padding: 0.25rem 0.8rem;
+            border-radius: 40px;
+        }
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .task-item {
+            animation: fadeSlide 0.15s ease;
+        }
+        @keyframes checkPop {
+            0% {
+                transform: scale(0.8);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        .task-checkbox:checked {
+            animation: checkPop 0.25s ease;
+        }
+
+        .dark .scrollable-content {
+            scrollbar-width: thin;
+            scrollbar-color: #475569 #1e293b;
+        }
+        .dark .scrollable-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .dark .scrollable-content::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .dark .scrollable-content::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 10px;
+        }
+        .dark .scrollable-content::-webkit-scrollbar-thumb:hover {
+            background: #22c55e;
+        }
+        .dark .task-list::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .dark .task-list::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        .dark .task-list::-webkit-scrollbar-thumb:hover {
+            background: #22c55e;
+        }
+
+        @media print {
+            body {
+                background: white !important;
+                padding: 0 !important;
+                display: block !important;
+                overflow: visible !important;
+            }
+            .task-dashboard {
+                box-shadow: none !important;
+                max-width: 100% !important;
+                border-radius: 0 !important;
+                background: white !important;
+                height: auto !important;
+                display: block !important;
+            }
+            .scrollable-content {
+                overflow: visible !important;
+            }
+            .logo-bar {
+                background: #16a34a !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .add-task-area,
+            .filter-bar,
+            .action-icons,
+            .action-buttons,
+            .stats-footer,
+            .reminder-controls,
+            .icon-btn,
+            .lang-toggle,
+            .dark-mode-toggle,
+            .notif-btn,
+            .edit-btn,
+            .delete-btn,
+            .clear-completed,
+            .clear-all,
+            .export-btn,
+            .day-info .date-picker-wrap,
+            .extra-info-row .separator-dot,
+            .install-btn,
+            #notificationBanner,
+            #iosInstallBanner,
+            .drag-handle,
+            .reminders-indicator {
+                display: none !important;
+            }
+            .header {
+                border-bottom: 2px solid #16a34a !important;
+            }
+            .tasks-container {
+                padding: 1rem 2rem !important;
+            }
+            .task-list {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            .task-item {
+                break-inside: avoid;
+                border: 1px solid #e2e8f0 !important;
+                box-shadow: none !important;
+                transform: none !important;
+                border-right: 4px solid #e2e8f0 !important;
+            }
+            .task-item:hover {
+                background: white !important;
+            }
+            .extra-info-row {
+                background: #f8fafd !important;
+                border: 1px solid #e2e8f0 !important;
+                margin-top: 0.5rem !important;
+            }
+            .day-info {
+                background: #f1f5f9 !important;
+                padding: 0.3rem 1rem !important;
+                border-radius: 40px !important;
+            }
+            .day-name-badge {
+                background: #16a34a !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .task-checkbox {
+                width: 18px;
+                height: 18px;
+                appearance: auto !important;
+                -webkit-appearance: auto !important;
+                background: white !important;
+                border: 2px solid #666 !important;
+                border-radius: 3px !important;
+                background-image: none !important;
+            }
+            .task-checkbox:checked {
+                background: #22c55e !important;
+                border-color: #22c55e !important;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E") !important;
+                background-size: 12px !important;
+                background-position: center !important;
+                background-repeat: no-repeat !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .task-text.completed {
+                text-decoration: line-through;
+                color: #94a3b8 !important;
+            }
+            .empty-state {
+                border: 2px dashed #cbd5e1;
+            }
+            @page {
+                margin: 1.5cm;
+                size: A4;
+            }
+            h1 {
+                font-size: 1.4rem !important;
+            }
+            .title-check {
+                width: 30px !important;
+                height: 30px !important;
+                font-size: 1rem !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="task-dashboard" id="app">
+        <div class="logo-bar" style="justify-content: space-between; width: 100%; display: flex; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <i class="fas fa-check-circle logo-icon"></i>
+                <span>Task Mark</span>
+            </div>
+
+            <div id="userProfileArea" style="display: flex; align-items: center; gap: 12px; direction: ltr;">
+                <div style="text-align: right; line-height: 1.2;">
+                    <div id="navUserName" style="font-size: 0.95rem; font-weight: 600; color: white;">--</div>
+                    <div id="navUserEmail" style="font-size: 0.75rem; color: #e2e8f0; font-weight: 300;">--</div>
+                </div>
+                <img id="navUserPhoto" src="logo.png" alt="User" style="width: 38px; height: 38px; border-radius: 50%; border: 2px solid white; object-fit: cover;">
+                <button id="logoutBtn" title="تسجيل الخروج / تغيير الحساب" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition); transform: scaleX(-1);">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="scrollable-content">
+            <div class="header">
+                <div id="notificationBanner">
+                    <i class="fas fa-bell-slash"></i>
+                    <span id="notificationBannerText">الإشعارات محظورة بواسطة المتصفح – يمكنك تفعيلها يدوياً من إعدادات الموقع.</span>
+                </div>
+                <div id="iosInstallBanner">
+                    <i class="fas fa-mobile-alt"></i>
+                    <span id="iosInstallBannerText">لتثبيت التطبيق على الآيفون: اضغط على زر المشاركة <i class="fas fa-share-square"></i> في سفاري ثم اختر <b>"إضافة إلى الشاشة الرئيسية"</b> 📲</span>
+                </div>
+
+                <div class="title-row">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                        <h1><span class="title-check"><i class="fas fa-check"></i></span> Task Mark</h1>
+                        <div class="action-icons">
+                            <button class="icon-btn install-btn" id="installBtn" title="تثبيت التطبيق">
+                                <i class="fas fa-download"></i> <span id="installText">تثبيت</span>
+                            </button>
+                            <button class="icon-btn dark-mode-toggle" id="darkToggle" title="الوضع الليلي">
+                                <i class="fas fa-moon"></i>
+                            </button>
+                            <button class="icon-btn notif-btn" id="notifToggle" title="الإشعارات">
+                                <i class="fas fa-bell"></i>
+                            </button>
+                            <div class="reminder-controls" id="reminderControls">
+                                <input type="time" id="reminderTime" step="60" title="وقت التذكير" />
+                                <button id="saveReminderBtn" title="حفظ وقت التذكير">
+                                    <i class="fas fa-save"></i> <span id="saveReminderText">حفظ</span>
+                                </button>
+                                <button id="clearReminderBtn" title="إلغاء التذكير">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                            <button class="icon-btn lang-toggle" id="langToggle" title="تغيير اللغة">
+                                <i class="fas fa-globe"></i> <span id="langLabel">EN</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="day-info">
+                        <div class="day-name-badge" id="dayNameBadge">السبت</div>
+                        <div class="date-picker-wrap">
+                            <label><i class="fas fa-calendar"></i> <span id="dateLabel">التاريخ:</span></label>
+                            <input type="date" id="dateSelector" />
+                        </div>
+                    </div>
+                </div>
+                <div class="extra-info-row">
+                    <div class="hijri-date"><i class="fas fa-mosque"></i> <span id="hijriDisplay">--</span></div>
+                    <span class="separator-dot"></span>
+                    <div class="gregorian-date"><i class="fas fa-calendar"></i> <span id="gregorianDisplay">--</span></div>
+                    <span class="separator-dot"></span>
+                    <div class="local-time"><i class="fas fa-clock"></i> <span id="localTimeDisplay">--:--:--</span></div>
+                </div>
+            </div>
+
+            <div class="add-task-area">
+                <div class="input-group">
+                    <input type="text" id="taskInput" placeholder=". . . أضف مهمة جديدة" autocomplete="off" enterkeyhint="done" />
+                    <button class="add-btn" id="addTaskBtn" title="إضافة مهمة"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+
+            <div class="filter-bar">
+                <div class="filters">
+                    <button class="filter-btn active" data-filter="all" id="filterAllBtn">الكل</button>
+                    <button class="filter-btn" data-filter="active" id="filterActiveBtn">غير مكتملة</button>
+                    <button class="filter-btn" data-filter="completed" id="filterCompletedBtn">
+                        <span id="completedLabel">مكتملة</span> <span class="badge-count" id="completedCount">0</span>
+                    </button>
+                </div>
+                <div class="action-buttons">
+                    <button class="clear-completed" id="clearCompletedBtn" style="display: none;">
+                        <i class="fas fa-trash-alt"></i> <span id="clearCompletedLabel">مسح المكتملة</span>
+                    </button>
+                    <button class="clear-all" id="clearAllBtn">
+                        <i class="fas fa-trash"></i> <span id="clearAllLabel">مسح الكل</span>
+                    </button>
+                    <button class="export-btn" id="exportPDFBtn">
+                        <i class="fas fa-file-pdf"></i> <span id="pdfLabel">PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="tasks-container">
+                <ul class="task-list" id="taskList"></ul>
+            </div>
+        </div>
+
+        <div class="stats-footer">
+            <span class="tasks-left" id="tasksCounter">0 مهام متبقية</span>
+            <span class="reminders-indicator" id="remindersIndicator">
+                <i class="fas fa-bell"></i> <span id="remindersIndicatorText">Reminders Active</span>
+            </span>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCVNspVym3WtOUNH7y1qNxvwxKSr7GCfDg",
+            authDomain: "task-mark-acc3b.firebaseapp.com",
+            projectId: "task-mark-acc3b",
+            storageBucket: "task-mark-acc3b.firebasestorage.app",
+            messagingSenderId: "529845050446",
+            appId: "1:529845050446:web:5754310d88d357137c771f"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        (function() {
+            const isTestMode = window.location.search.includes('test=true') || window.__TEST__ === true;
+
+            if (isTestMode) {
+                if (!('Notification' in window) || Notification.permission !== 'granted') {
+                    window.Notification = function(title, options) {
+                        console.log(`[TestMode] Mock notification: ${title} - ${options?.body}`);
+                    };
+                    window.Notification.permission = 'granted';
+                    window.Notification.requestPermission = () => Promise.resolve('granted');
+                }
+                window.confirm = (message) => true;
+                window.alert = (message) => console.log(`[TestMode] Mock alert: ${message}`);
+            }
+
+            const translations = {
+                ar: {
+                    dateLabel: "التاريخ:",
+                    filterAll: "الكل",
+                    filterActive: "غير مكتملة",
+                    filterCompleted: "مكتملة",
+                    clearCompleted: "مسح المكتملة",
+                    clearAll: "مسح الكل",
+                    pdf: "PDF",
+                    emptyAll: "✨ لا توجد مهام لهذا اليوم، أضف أول مهمة!",
+                    emptyActive: "🎉 مبروك! كل المهام مكتملة اليوم!",
+                    emptyCompleted: "📭 لا توجد مهام مكتملة بعد",
+                    tasksLeft: (a, t) => `📋 ${a} من ${t} متبقية`,
+                    placeholder: ". . . أضف مهمة جديدة",
+                    confirmClearAll: (d) => `⚠️ هل أنت متأكد؟ سيتم حذف جميع مهام يوم ${d} نهائياً.`,
+                    editPrompt: "✏️ عدّل نص المهمة:",
+                    notifGrantedTitle: "✓ تنبيه",
+                    notifGrantedBody: "الإشعارات مفعلة بالفعل!",
+                    notifRequestTitle: "✓ تم تفعيل الإشعارات",
+                    notifRequestBody: "أنت الآن مشترك في تنبيهات Task Mark",
+                    notifDeniedAlert: "⚠️ الإشعارات محظورة بواسطة المتصفح. يمكنك تفعيلها من إعدادات الموقع.",
+                    notifUnsupported: "متصفحك لا يدعم الإشعارات",
+                    langLabelAr: "EN",
+                    langLabelEn: "عربي",
+                    saveReminderText: "حفظ",
+                    reminderSaved: "تم حفظ وقت التذكير: ",
+                    reminderCleared: "تم إلغاء التذكير اليومي",
+                    reminderNotifTitle: "📋 تذكير المهام",
+                    reminderNotifBody: (count) => `لديك ${count} مهمة غير مكتملة اليوم. قم بإنجازها!`,
+                    reminderNotifNoTasks: "🎉 مبروك! لا توجد مهام متبقية اليوم. 🎉",
+                    installText: "تثبيت",
+                    iosInstallText: 'لتثبيت التطبيق على الآيفون: اضغط على زر المشاركة <i class="fas fa-share-square"></i> في سفاري ثم اختر <b>"إضافة إلى الشاشة الرئيسية"</b> 📲',
+                    migrationNotifTitle: "🔄 ترحيل المهام",
+                    migrationNotifBody: (count) => `تم ترحيل ${count} مهمة غير مكتملة من الأيام السابقة إلى اليوم.`,
+                    migrationNotifNoTasks: "✅ لا توجد مهام غير مكتملة من الأيام السابقة.",
+                    remindersActive: "التذكيرات مفعلة",
+                    remindersInactive: "التذكيرات غير مفعلة",
+                },
+                en: {
+                    dateLabel: "Date:",
+                    filterAll: "All",
+                    filterActive: "Active",
+                    filterCompleted: "Completed",
+                    clearCompleted: "Clear completed",
+                    clearAll: "Clear all",
+                    pdf: "PDF",
+                    emptyAll: "✨ No tasks for today, add your first task!",
+                    emptyActive: "🎉 Congratulations! All tasks completed today!",
+                    emptyCompleted: "📭 No completed tasks yet",
+                    tasksLeft: (a, t) => `📋 ${a} of ${t} remaining`,
+                    placeholder: ". . . Add a new task",
+                    confirmClearAll: (d) => `⚠️ Are you sure? All tasks for ${d} will be permanently deleted.`,
+                    editPrompt: "✏️ Edit task:",
+                    notifGrantedTitle: "✓ Notification",
+                    notifGrantedBody: "Notifications are already enabled!",
+                    notifRequestTitle: "✓ Notifications enabled",
+                    notifRequestBody: "You are now subscribed to Task Mark alerts",
+                    notifDeniedAlert: "⚠️ Notifications are blocked by your browser. You can enable them in site settings.",
+                    notifUnsupported: "Your browser does not support notifications",
+                    langLabelAr: "EN",
+                    langLabelEn: "Arabic",
+                    saveReminderText: "Save",
+                    reminderSaved: "Reminder time saved: ",
+                    reminderCleared: "Daily reminder cancelled",
+                    reminderNotifTitle: "📋 Task Reminder",
+                    reminderNotifBody: (count) => `You have ${count} incomplete task(s) today. Get them done!`,
+                    reminderNotifNoTasks: "🎉 Congratulations! No pending tasks today. 🎉",
+                    installText: "Install",
+                    iosInstallText: 'To install on iOS: tap the share button <i class="fas fa-share-square"></i> in Safari and choose <b>"Add to Home Screen"</b> 📲',
+                    migrationNotifTitle: "🔄 Task Migration",
+                    migrationNotifBody: (count) => `${count} incomplete task(s) from previous days have been moved to today.`,
+                    migrationNotifNoTasks: "✅ No incomplete tasks from previous days.",
+                    remindersActive: "Reminders Active",
+                    remindersInactive: "Reminders Inactive",
+                }
+            };
+
+            let currentLang = localStorage.getItem('language') || 'ar';
+            let tasksByDate = {};
+            let currentDate = new Date().toLocaleDateString('en-CA');
+            let currentFilter = 'all';
+            let timeInterval = null;
+            let reminderTimeout = null;
+            let reminderTime = localStorage.getItem('reminderTime') || null;
+            let lastReminderDate = localStorage.getItem('lastReminderDate') || null;
+            let deferredPrompt = null;
+            let dayCheckInterval = null;
+            let unsubscribeSnapshot = null;
+            let draggedTaskId = null;
+            let draggedTaskDate = null;
+
+            function getUserDocId() {
+                const userEmail = localStorage.getItem('userEmail') || localStorage.getItem('user_email');
+                if (userEmail) {
+                    return userEmail.replace(/[.#$/\[\]]/g, "_");
+                }
+                return "ebrahem_mohamed";
+            }
+
+            function getTasksCollection() {
+                const userDocId = getUserDocId();
+                return db.collection("users_tasks").doc(userDocId).collection("user_tasks_collection");
+            }
+
+            function setupRealtimeListener() {
+                if (unsubscribeSnapshot) {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+
+                const tasksCollection = getTasksCollection();
+
+                unsubscribeSnapshot = tasksCollection.onSnapshot((snapshot) => {
+                    const newTasksByDate = {};
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        const date = data.date;
+                        if (!date) return;
+                        if (!newTasksByDate[date]) {
+                            newTasksByDate[date] = [];
+                        }
+                        newTasksByDate[date].push({
+                            id: data.id || doc.id,
+                            text: data.text || '',
+                            completed: data.completed || false,
+                            order: data.order || 0
+                        });
+                    });
+
+                    for (const dateKey in newTasksByDate) {
+                        if (tasksByDate[dateKey] && tasksByDate[dateKey].length === newTasksByDate[dateKey].length) {
+                            const oldOrderMap = {};
+                            tasksByDate[dateKey].forEach((t, i) => { oldOrderMap[t.id] = i; });
+                            newTasksByDate[dateKey].sort((a, b) => {
+                                const oa = oldOrderMap[a.id] !== undefined ? oldOrderMap[a.id] : (a.order || 0);
+                                const ob = oldOrderMap[b.id] !== undefined ? oldOrderMap[b.id] : (b.order || 0);
+                                return oa - ob;
+                            });
+                        } else {
+                            newTasksByDate[dateKey].sort((a, b) => (a.order || 0) - (b.order || 0));
+                        }
+                    }
+
+                    tasksByDate = newTasksByDate;
+                    localStorage.setItem('multiDayTasks', JSON.stringify(tasksByDate));
+
+                    if (!tasksByDate[currentDate]) {
+                        tasksByDate[currentDate] = [];
+                    }
+                    renderTasks();
+                }, (error) => {
+                    console.error("❌ خطأ في المستمع اللحظي:", error);
+                });
+
+                console.log("👂 المستمع اللحظي (onSnapshot) مفعّل على user_tasks_collection");
+            }
+
+            const dateSelector = document.getElementById('dateSelector');
+            const taskInput = document.getElementById('taskInput');
+            const addBtn = document.getElementById('addTaskBtn');
+            const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const taskListEl = document.getElementById('taskList');
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const dayNameBadge = document.getElementById('dayNameBadge');
+            const hijriDisplaySpan = document.getElementById('hijriDisplay');
+            const gregorianDisplaySpan = document.getElementById('gregorianDisplay');
+            const localTimeDisplay = document.getElementById('localTimeDisplay');
+            const completedCountSpan = document.getElementById('completedCount');
+            const darkToggle = document.getElementById('darkToggle');
+            const notifToggle = document.getElementById('notifToggle');
+            const exportPDF = document.getElementById('exportPDFBtn');
+            const tasksCounterSpan = document.getElementById('tasksCounter');
+            const langToggleBtn = document.getElementById('langToggle');
+            const langLabelSpan = document.getElementById('langLabel');
+            const dateLabelSpan = document.getElementById('dateLabel');
+            const clearCompletedLabelSpan = document.getElementById('clearCompletedLabel');
+            const clearAllLabelSpan = document.getElementById('clearAllLabel');
+            const pdfLabelSpan = document.getElementById('pdfLabel');
+            const filterAllBtn = document.getElementById('filterAllBtn');
+            const filterActiveBtn = document.getElementById('filterActiveBtn');
+            const filterCompletedBtnSpan = document.getElementById('completedLabel');
+            const reminderTimeInput = document.getElementById('reminderTime');
+            const saveReminderBtn = document.getElementById('saveReminderBtn');
+            const clearReminderBtn = document.getElementById('clearReminderBtn');
+            const saveReminderTextSpan = document.getElementById('saveReminderText');
+            const installBtn = document.getElementById('installBtn');
+            const installTextSpan = document.getElementById('installText');
+            const notificationBanner = document.getElementById('notificationBanner');
+            const notificationBannerText = document.getElementById('notificationBannerText');
+            const iosBannerTextSpan = document.getElementById('iosInstallBannerText');
+            const remindersIndicator = document.getElementById('remindersIndicator');
+            const remindersIndicatorText = document.getElementById('remindersIndicatorText');
+
+            function showNotificationBanner(message) {
+                if (isTestMode) return;
+                if (notificationBannerText) {
+                    notificationBannerText.textContent = message || translations[currentLang].notifDeniedAlert;
+                }
+                if (notificationBanner) {
+                    notificationBanner.classList.add('visible');
+                }
+            }
+
+            function hideNotificationBanner() {
+                if (notificationBanner) {
+                    notificationBanner.classList.remove('visible');
+                }
+            }
+
+            function getTaskAccentColor(text) {
+                if (!text) return null;
+                const lower = text.toLowerCase();
+                if (lower.includes('tailwind')) return '#38bdf8';
+                if (lower.includes('react')) return '#f97316';
+                if (lower.includes('html') && lower.includes('css')) return '#22c55e';
+                if (lower.includes('html')) return '#22c55e';
+                if (lower.includes('css')) return '#22c55e';
+                if (lower.includes('vite')) return '#a855f7';
+                if (lower.includes('api')) return '#ec4899';
+                if (lower.includes('angular')) return '#ef4444';
+                if (lower.includes('typescript')) return '#3b82f6';
+                if (lower.includes('git')) return '#f4511e';
+                if (lower.includes('js') || lower.includes('javascript')) return '#eab308';
+                if (lower.includes('node')) return '#6db33f';
+                if (lower.includes('python')) return '#306998';
+                if (lower.includes('docker')) return '#0db7ed';
+                if (lower.includes('figma')) return '#a259ff';
+                if (lower.includes('sass') || lower.includes('scss')) return '#cc6699';
+                const hash = [...text].reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                const hue = hash % 360;
+                return `hsl(${hue}, 55%, 55%)`;
+            }
+
+            function getTaskBgTint(accentColor) {
+                if (!accentColor) return 'transparent';
+                return accentColor + '0d';
+            }
+
+            function scheduleReminderCheck() {
+                if (reminderTimeout) clearTimeout(reminderTimeout);
+                if (!reminderTime) return;
+
+                const now = new Date();
+                const [remHour, remMinute] = reminderTime.split(':').map(Number);
+                let target = new Date(now);
+                target.setHours(remHour, remMinute, 0, 0);
+
+                if (target <= now) {
+                    target.setDate(target.getDate() + 1);
+                }
+
+                const msUntilReminder = target.getTime() - now.getTime();
+
+                reminderTimeout = setTimeout(() => {
+                    fireReminder();
+                    scheduleReminderCheck();
+                }, msUntilReminder);
+            }
+
+            function fireReminder() {
+                if (!reminderTime) return;
+                const now = new Date();
+                const todayStr = now.toLocaleDateString('en-CA');
+
+                if (lastReminderDate === todayStr) return;
+
+                const tasks = getCurrentTasks();
+                const incompleteCount = tasks.filter(t => !t.completed).length;
+                const t = translations[currentLang];
+                let body = incompleteCount > 0 ? t.reminderNotifBody(incompleteCount) : t.reminderNotifNoTasks;
+
+                if (Notification.permission === 'granted') {
+                    try {
+                        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                            navigator.serviceWorker.controller.postMessage({
+                                type: 'SHOW_NOTIFICATION',
+                                title: t.reminderNotifTitle,
+                                body: body,
+                                icon: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2322c55e%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2250%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22%3E✓%3C/text%3E%3C/svg%3E'
+                            });
+                        } else {
+                            new Notification(t.reminderNotifTitle, {
+                                body,
+                                icon: 'data:image/svg+xml,...'
+                            });
+                        }
+                    } catch (e) {
+                        console.warn('[Reminder] فشل الإشعار:', e);
+                    }
+                }
+
+                lastReminderDate = todayStr;
+                localStorage.setItem('lastReminderDate', lastReminderDate);
+            }
+
+            function updateReminderUI() {
+                if (reminderTime) reminderTimeInput.value = reminderTime;
+                else reminderTimeInput.value = '';
+                if (saveReminderTextSpan) saveReminderTextSpan.innerText = translations[currentLang].saveReminderText;
+                updateRemindersIndicator();
+            }
+
+            function updateRemindersIndicator() {
+                if (!remindersIndicator || !remindersIndicatorText) return;
+                const t = translations[currentLang];
+                if (reminderTime) {
+                    remindersIndicator.classList.remove('inactive');
+                    remindersIndicatorText.textContent = t.remindersActive;
+                } else {
+                    remindersIndicator.classList.add('inactive');
+                    remindersIndicatorText.textContent = t.remindersInactive;
+                }
+            }
+
+            function saveReminder() {
+                const timeValue = reminderTimeInput.value;
+                if (!timeValue) {
+                    clearReminder();
+                    return;
+                }
+                reminderTime = timeValue;
+                localStorage.setItem('reminderTime', reminderTime);
+                localStorage.removeItem('lastReminderDate');
+                lastReminderDate = null;
+                alert(translations[currentLang].reminderSaved + reminderTime);
+                updateReminderUI();
+                scheduleReminderCheck();
+
+                if (navigator.serviceWorker) {
+                    navigator.serviceWorker.ready.then(reg => {
+                        if (reg.active) {
+                            reg.active.postMessage({ type: 'SET_REMINDER', time: reminderTime });
+                        }
+                    });
+                }
+            }
+
+            function clearReminder() {
+                reminderTime = null;
+                localStorage.removeItem('reminderTime');
+                localStorage.removeItem('lastReminderDate');
+                lastReminderDate = null;
+                reminderTimeInput.value = '';
+                if (reminderTimeout) clearTimeout(reminderTimeout);
+                alert(translations[currentLang].reminderCleared);
+                updateReminderUI();
+
+                if (navigator.serviceWorker) {
+                    navigator.serviceWorker.ready.then(reg => {
+                        if (reg.active) {
+                            reg.active.postMessage({ type: 'CLEAR_REMINDER' });
+                        }
+                    });
+                }
+            }
+
+            function getHijriDate(date) {
+                try {
+                    if (currentLang === 'ar') {
+                        let f = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric'
+                        }).format(date);
+                        f = f.replace(/هـ/g, '').trim();
+                        return f + ' هـ';
+                    } else {
+                        let parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric'
+                        }).formatToParts(date);
+                        let d = '',
+                            m = '',
+                            y = '';
+                        for (let p of parts) {
+                            if (p.type === 'day') d = p.value;
+                            if (p.type === 'month') m = p.value;
+                            if (p.type === 'year') y = p.value;
+                        }
+                        y = y.replace(/\s*AH\s*/g, '');
+                        return `${d} ${m} ${y}`;
+                    }
+                } catch (e) { return currentLang === 'ar' ? 'غير متاح' : 'Unavailable'; }
+            }
+
+            function getGregorianDate(date) {
+                return date.toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            }
+
+            function updateDayName(d) {
+                dayNameBadge.textContent = new Date(d).toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', {
+                    weekday: 'long'
+                });
+            }
+
+            function updateHijriDisplay() { hijriDisplaySpan.textContent = getHijriDate(new Date(currentDate)); }
+
+            function updateGregorianDisplay() {
+                gregorianDisplaySpan.textContent = getGregorianDate(new Date(currentDate));
+            }
+
+            function updateLocalTime() {
+                const now = new Date();
+                let h = now.getHours(),
+                    m = now.getMinutes().toString().padStart(2, '0'),
+                    s = now.getSeconds().toString().padStart(2, '0');
+                let period = (currentLang === 'ar') ? (h >= 12 ? ' مساءً' : ' صباحاً') : (h >= 12 ? ' PM' : ' AM');
+                let disp = (h % 12 || 12);
+                localTimeDisplay.textContent = `${disp}:${m}:${s}${period}`;
+            }
+
+            function startTimeInterval() {
+                if (timeInterval) clearInterval(timeInterval);
+                updateLocalTime();
+                timeInterval = setInterval(updateLocalTime, 1000);
+            }
+
+            function updateAllDateInfo() {
+                updateDayName(currentDate);
+                updateHijriDisplay();
+                updateGregorianDisplay();
+            }
+
+            function saveAllData() {
+                localStorage.setItem('multiDayTasks', JSON.stringify(tasksByDate));
+            }
+
+            function getCurrentTasks() {
+                if (!tasksByDate[currentDate]) tasksByDate[currentDate] = [];
+                return tasksByDate[currentDate];
+            }
+
+            function setCurrentTasks(t) {
+                tasksByDate[currentDate] = t;
+                saveAllData();
+            }
+
+            function updateCurrentTasks(updater) {
+                setCurrentTasks(updater(getCurrentTasks()));
+                renderTasks();
+            }
+
+            function renderTasks() {
+                const tasks = getCurrentTasks();
+                let filtered = currentFilter === 'all' ? [...tasks] : (currentFilter === 'active' ? tasks.filter(t => !t
+                    .completed) : tasks.filter(t => t.completed));
+                const t = translations[currentLang];
+                if (!filtered.length) {
+                    let msg = currentFilter === 'all' ? t.emptyAll : (currentFilter === 'active' ? t.emptyActive : t
+                        .emptyCompleted);
+                    taskListEl.innerHTML =
+                        `<div class="empty-state"><i class="fas fa-clipboard-list"></i><br>${msg}</div>`;
+                } else {
+                    taskListEl.innerHTML = filtered.map((task, index) => {
+                        const accentColor = getTaskAccentColor(task.text);
+                        const bgTint = getTaskBgTint(accentColor);
+                        const borderColor = accentColor || 'transparent';
+                        const completedClass = task.completed ? 'completed-glow' : '';
+                        const colorAccentClass = accentColor ? 'color-accent' : '';
+                        return `
+                        <li class="task-item ${completedClass} ${colorAccentClass}"
+                            data-id="${task.id}"
+                            data-date="${currentDate}"
+                            data-index="${index}"
+                            draggable="true"
+                            style="border-right-color: ${task.completed ? '#22c55e' : borderColor}; background: ${task.completed ? 'var(--task-bg)' : (bgTint !== 'transparent' ? `linear-gradient(135deg, var(--task-bg) 60%, ${bgTint} 100%)` : 'var(--task-bg)')};">
+                            <span class="drag-handle" title="${currentLang === 'ar' ? 'اسحب لإعادة الترتيب' : 'Drag to reorder'}" data-drag-handle="true">
+                                <span class="drag-handle-dot"></span><span class="drag-handle-dot"></span><span class="drag-handle-dot"></span>
+                                <span class="drag-handle-dot"></span><span class="drag-handle-dot"></span><span class="drag-handle-dot"></span>
+                            </span>
+                            <input type="checkbox" class="task-checkbox" data-id="${task.id}" ${task.completed ? 'checked' : ''}>
+                            <div class="task-content"><span class="task-text ${task.completed ? 'completed' : ''}">${escapeHtml(task.text)}</span></div>
+                            <button class="edit-btn" data-id="${task.id}" title="${currentLang === 'ar' ? 'تعديل' : 'Edit'}"><i class="fas fa-pen"></i></button>
+                            <button class="delete-btn" data-id="${task.id}" title="${currentLang === 'ar' ? 'حذف' : 'Delete'}"><i class="fas fa-trash-alt"></i></button>
+                        </li>`;
+                    }).join('');
+                }
+                updateCounter(tasks);
+                updateCompletedVisibility(tasks);
+                updateRemindersIndicator();
+                attachDragEvents();
+            }
+
+            function updateCounter(tasks) {
+                const active = tasks.filter(t => !t.completed).length;
+                tasksCounterSpan.innerHTML = translations[currentLang].tasksLeft(active, tasks.length);
+            }
+
+            function updateCompletedVisibility(tasks) {
+                const completed = tasks.filter(t => t.completed).length;
+                completedCountSpan.textContent = completed;
+                clearCompletedBtn.style.display = completed > 0 ? 'inline-flex' : 'none';
+            }
+
+            function addNewTask() {
+                const text = taskInput.value.trim();
+                if (!text) {
+                    taskInput.placeholder = currentLang === 'ar' ? '✏️ اكتب المهمة أولاً...' : '✏️ Write first...';
+                    setTimeout(() => taskInput.placeholder = translations[currentLang].placeholder, 1500);
+                    return;
+                }
+                const generatedId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now() + Math.random());
+                const currentTasks = getCurrentTasks();
+                const newOrder = currentTasks.length;
+
+                const tasksCollection = getTasksCollection();
+                tasksCollection.doc(generatedId).set({
+                    id: generatedId,
+                    text: text,
+                    completed: false,
+                    date: currentDate,
+                    order: newOrder
+                }).then(() => {
+                    console.log("✅ مهمة جديدة مكتوبة إلى Firestore:", generatedId);
+                }).catch((error) => {
+                    console.error("❌ فشل كتابة المهمة إلى Firestore:", error);
+                    updateCurrentTasks(tasks => [...tasks, { id: generatedId, text, completed: false,
+                        order: newOrder }]);
+                });
+
+                updateCurrentTasks(tasks => [...tasks, { id: generatedId, text, completed: false, order: newOrder }]);
+                taskInput.value = '';
+                taskInput.focus();
+            }
+
+            function toggleComplete(id) {
+                const tasks = getCurrentTasks();
+                const task = tasks.find(t => t.id === id);
+                if (!task) return;
+
+                const newCompleted = !task.completed;
+
+                const tasksCollection = getTasksCollection();
+                tasksCollection.doc(id).update({
+                    completed: newCompleted
+                }).catch((error) => {
+                    console.error("❌ فشل تحديث المهمة في Firestore:", error);
+                });
+
+                updateCurrentTasks(tasks => tasks.map(t => t.id === id ? { ...t, completed: newCompleted } : t));
+
+                if (newCompleted) {
+                    setTimeout(() => {
+                        const taskEl = taskListEl.querySelector(`[data-id="${id}"]`);
+                        if (taskEl) {
+                            taskEl.classList.add('just-checked');
+                            setTimeout(() => taskEl.classList.remove('just-checked'), 700);
+                        }
+                    }, 50);
+                }
+            }
+
+            function deleteTask(id) {
+                const tasksCollection = getTasksCollection();
+                tasksCollection.doc(id).delete().catch((error) => {
+                    console.error("❌ فشل حذف المهمة من Firestore:", error);
+                });
+
+                updateCurrentTasks(tasks => tasks.filter(t => t.id !== id));
+            }
+
+            function editTask(id) {
+                const task = getCurrentTasks().find(t => t.id === id);
+                if (!task) return;
+                const newText = prompt(translations[currentLang].editPrompt, task.text);
+                if (newText && newText.trim()) {
+                    const trimmedText = newText.trim();
+
+                    const tasksCollection = getTasksCollection();
+                    tasksCollection.doc(id).update({
+                        text: trimmedText
+                    }).catch((error) => {
+                        console.error("❌ فشل تعديل المهمة في Firestore:", error);
+                    });
+
+                    updateCurrentTasks(tasks => tasks.map(t => t.id === id ? { ...t, text: trimmedText } : t));
+                }
+            }
+
+            function clearCompleted() {
+                const completedTasks = getCurrentTasks().filter(t => t.completed);
+                if (completedTasks.length === 0) return;
+
+                const tasksCollection = getTasksCollection();
+                const batch = db.batch();
+                completedTasks.forEach(task => {
+                    batch.delete(tasksCollection.doc(task.id));
+                });
+                batch.commit().catch((error) => {
+                    console.error("❌ فشل مسح المكتملة من Firestore:", error);
+                });
+
+                updateCurrentTasks(tasks => tasks.filter(t => !t.completed));
+            }
+
+            function clearAllCurrentDay() {
+                const allTasks = getCurrentTasks();
+                if (!allTasks.length) return;
+                if (!isTestMode && !confirm(translations[currentLang].confirmClearAll(currentDate))) return;
+
+                const tasksCollection = getTasksCollection();
+                const batch = db.batch();
+                allTasks.forEach(task => {
+                    batch.delete(tasksCollection.doc(task.id));
+                });
+                batch.commit().catch((error) => {
+                    console.error("❌ فشل مسح الكل من Firestore:", error);
+                });
+
+                updateCurrentTasks(() => []);
+            }
+
+            function attachDragEvents() {
+                const taskItems = taskListEl.querySelectorAll('.task-item[draggable="true"]');
+                taskItems.forEach(item => {
+                    item.addEventListener('dragstart', handleDragStart);
+                    item.addEventListener('dragover', handleDragOver);
+                    item.addEventListener('dragleave', handleDragLeave);
+                    item.addEventListener('drop', handleDrop);
+                    item.addEventListener('dragend', handleDragEnd);
+                });
+
+                const nonDragElements = taskListEl.querySelectorAll(
+                    '.task-checkbox, .edit-btn, .delete-btn, .task-text');
+                nonDragElements.forEach(el => {
+                    el.addEventListener('dragstart', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+                    el.setAttribute('draggable', 'false');
+                });
+
+                const dragHandles = taskListEl.querySelectorAll('.drag-handle');
+                dragHandles.forEach(handle => {
+                    handle.addEventListener('mousedown', (e) => {
+                        const taskItem = handle.closest('.task-item');
+                        if (taskItem) {
+                            taskItem.setAttribute('draggable', 'true');
+                        }
+                    });
+                });
+            }
+
+            function handleDragStart(e) {
+                const taskItem = e.target.closest('.task-item');
+                if (!taskItem) return;
+                draggedTaskId = taskItem.dataset.id;
+                draggedTaskDate = taskItem.dataset.date || currentDate;
+                taskItem.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', draggedTaskId);
+                const dragImg = document.createElement('div');
+                dragImg.style.width = '1px';
+                dragImg.style.height = '1px';
+                dragImg.style.position = 'absolute';
+                dragImg.style.top = '-9999px';
+                document.body.appendChild(dragImg);
+                e.dataTransfer.setDragImage(dragImg, 0, 0);
+                setTimeout(() => document.body.removeChild(dragImg), 0);
+            }
+
+            function handleDragOver(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                const taskItem = e.target.closest('.task-item');
+                if (taskItem && taskItem.dataset.id !== draggedTaskId) {
+                    taskListEl.querySelectorAll('.task-item.drag-over').forEach(el => el.classList.remove(
+                        'drag-over'));
+                    taskItem.classList.add('drag-over');
+                }
+            }
+
+            function handleDragLeave(e) {
+                const taskItem = e.target.closest('.task-item');
+                if (taskItem) {
+                    taskItem.classList.remove('drag-over');
+                }
+            }
+
+            function handleDrop(e) {
+                e.preventDefault();
+                const targetItem = e.target.closest('.task-item');
+                if (!targetItem || !draggedTaskId || targetItem.dataset.id === draggedTaskId) {
+                    cleanupDrag();
+                    return;
+                }
+
+                const targetId = targetItem.dataset.id;
+                const tasks = getCurrentTasks();
+                const draggedIndex = tasks.findIndex(t => t.id === draggedTaskId);
+                const targetIndex = tasks.findIndex(t => t.id === targetId);
+
+                if (draggedIndex === -1 || targetIndex === -1) {
+                    cleanupDrag();
+                    return;
+                }
+
+                const reordered = [...tasks];
+                const [movedTask] = reordered.splice(draggedIndex, 1);
+                reordered.splice(targetIndex, 0, movedTask);
+
+                const updatedTasks = reordered.map((t, i) => ({ ...t, order: i }));
+                setCurrentTasks(updatedTasks);
+
+                const tasksCollection = getTasksCollection();
+                const batch = db.batch();
+                updatedTasks.forEach((t, i) => {
+                    batch.update(tasksCollection.doc(t.id), { order: i });
+                });
+                batch.commit().catch((error) => {
+                    console.error("❌ فشل تحديث الترتيب في Firestore:", error);
+                });
+
+                cleanupDrag();
+                renderTasks();
+            }
+
+            function handleDragEnd(e) {
+                const taskItem = e.target.closest('.task-item');
+                if (taskItem) {
+                    taskItem.classList.remove('dragging');
+                }
+                cleanupDrag();
+            }
+
+            function cleanupDrag() {
+                draggedTaskId = null;
+                draggedTaskDate = null;
+                taskListEl.querySelectorAll('.task-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+                taskListEl.querySelectorAll('.task-item.dragging').forEach(el => el.classList.remove('dragging'));
+            }
+
+            function setDate(d) {
+                currentDate = d;
+                dateSelector.value = currentDate;
+                updateAllDateInfo();
+                if (!tasksByDate[currentDate]) tasksByDate[currentDate] = [];
+                setFilter('all');
+            }
+
+            function setFilter(f) {
+                currentFilter = f;
+                filterBtns.forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+                renderTasks();
+            }
+
+            function setDarkMode(e) {
+                document.body.classList.toggle('dark', e);
+                localStorage.setItem('darkMode', e ? '1' : '0');
+                darkToggle.innerHTML = e ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            }
+
+            function toggleDarkMode() { setDarkMode(!document.body.classList.contains('dark')); }
+
+            async function migrateIncompleteTasks(todayStr) {
+                try {
+                    const tasksCollection = getTasksCollection();
+                    const snapshot = await tasksCollection.get();
+                    const batch = db.batch();
+                    let count = 0;
+
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        if (data.date && data.date < todayStr && !data.completed) {
+                            batch.update(doc.ref, { date: todayStr });
+                            count++;
+                        }
+                    });
+
+                    if (count > 0) {
+                        await batch.commit();
+                        console.log(`🔄 تم ترحيل ${count} مهمة إلى ${todayStr}`);
+                    }
+                    return count;
+                } catch (error) {
+                    console.error("❌ فشل ترحيل المهام:", error);
+                    return 0;
+                }
+            }
+
+            function sendMigrationNotification(count) {
+                const t = translations[currentLang];
+                let body = count > 0 ? t.migrationNotifBody(count) : t.migrationNotifNoTasks;
+                if (Notification.permission === 'granted') {
+                    try {
+                        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                            navigator.serviceWorker.controller.postMessage({
+                                type: 'SHOW_NOTIFICATION',
+                                title: t.migrationNotifTitle,
+                                body: body,
+                                icon: 'data:image/svg+xml,...'
+                            });
+                        } else {
+                            new Notification(t.migrationNotifTitle, { body, icon: 'data:image/svg+xml,...' });
+                        }
+                    } catch (e) {}
+                } else {
+                    showNotificationBanner(`🔄 ${body}`);
+                }
+            }
+
+            function checkDayChange() {
+                const todayStr = new Date().toLocaleDateString('en-CA');
+                if (todayStr !== currentDate) {
+                    migrateIncompleteTasks(todayStr).then((count) => {
+                        if (count > 0) sendMigrationNotification(count);
+                    });
+                    currentDate = todayStr;
+                    dateSelector.value = currentDate;
+                    updateAllDateInfo();
+                    if (!tasksByDate[currentDate]) tasksByDate[currentDate] = [];
+                    renderTasks();
+                }
+            }
+
+            async function requestNotificationPermission() {
+                if (isTestMode) {
+                    notifToggle.classList.add('active');
+                    notifToggle.classList.remove('disabled');
+                    hideNotificationBanner();
+                    return true;
+                }
+
+                const t = translations[currentLang];
+                if (!('Notification' in window)) {
+                    showNotificationBanner(t.notifUnsupported);
+                    return false;
+                }
+                if (Notification.permission === 'granted') {
+                    notifToggle.classList.add('active');
+                    notifToggle.classList.remove('disabled');
+                    hideNotificationBanner();
+                    return true;
+                }
+                if (Notification.permission === 'denied') {
+                    showNotificationBanner(t.notifDeniedAlert);
+                    notifToggle.classList.add('disabled');
+                    notifToggle.classList.remove('active');
+                    return false;
+                }
+                const result = await Notification.requestPermission();
+                if (result === 'granted') {
+                    notifToggle.classList.add('active');
+                    notifToggle.classList.remove('disabled');
+                    hideNotificationBanner();
+                    try { new Notification(t.notifRequestTitle, { body: t.notifRequestBody,
+                            icon: 'data:image/svg+xml,...' }); } catch (e) {}
+                    return true;
+                } else {
+                    showNotificationBanner(t.notifDeniedAlert);
+                    notifToggle.classList.add('disabled');
+                    notifToggle.classList.remove('active');
+                    return false;
+                }
+            }
+
+            function exportToPDF() { window.print(); }
+
+            function setupPWA() {
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    deferredPrompt = e;
+                    if (installBtn) {
+                        installBtn.classList.add('show');
+                        installBtn.style.display = 'inline-flex';
+                    }
+                    if (installTextSpan) installTextSpan.innerText = translations[currentLang].installText;
+                });
+
+                if (installBtn) {
+                    installBtn.addEventListener('click', async () => {
+                        if (!deferredPrompt) return;
+                        deferredPrompt.prompt();
+                        const { outcome } = await deferredPrompt.userChoice;
+                        if (outcome === 'accepted') {
+                            installBtn.style.display = 'none';
+                            installBtn.classList.remove('show');
+                        }
+                        deferredPrompt = null;
+                    });
+                }
+
+                window.addEventListener('appinstalled', () => {
+                    if (installBtn) {
+                        installBtn.style.display = 'none';
+                        installBtn.classList.remove('show');
+                    }
+                    deferredPrompt = null;
+                });
+
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                const isStandalone = window.navigator.standalone === true || window.matchMedia(
+                    '(display-mode: standalone)').matches;
+                const iosBanner = document.getElementById('iosInstallBanner');
+                if (isIOS && !isStandalone && iosBanner) {
+                    iosBanner.style.display = 'flex';
+                }
+
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register('./sw.js').then(reg => {
+                        console.log('[SW] Registered:', reg.scope);
+                        if ('periodicSync' in reg) {
+                            reg.periodicSync.register('check-tasks', {
+                                minInterval: 15 * 60 * 1000
+                            }).then(() => {
+                                console.log('[PeriodicSync] مسجل بنجاح');
+                            }).catch(err => {
+                                console.warn('[PeriodicSync] فشل التسجيل:', err);
+                            });
+                        } else {
+                            console.log('[PeriodicSync] غير مدعوم في هذا المتصفح');
+                        }
+                    }).catch(err => console.log('[SW] Registration failed:', err));
+                }
+            }
+
+            function bindEvents() {
+                taskListEl.addEventListener('click', e => {
+                    if (e.target.closest('.drag-handle')) return;
+
+                    const edit = e.target.closest('.edit-btn');
+                    if (edit?.dataset.id) { editTask(edit.dataset.id); return; }
+                    const del = e.target.closest('.delete-btn');
+                    if (del?.dataset.id) { deleteTask(del.dataset.id); return; }
+                    const item = e.target.closest('.task-item');
+                    if (item?.dataset.id && !e.target.closest('.task-checkbox')) toggleComplete(item.dataset
+                        .id);
+                });
+
+                taskListEl.addEventListener('change', e => {
+                    if (e.target.classList.contains('task-checkbox') && e.target.dataset.id) {
+                        toggleComplete(e.target.dataset.id);
+                    }
+                });
+
+                addBtn.addEventListener('click', addNewTask);
+                taskInput.addEventListener('keypress', e => { if (e.key === 'Enter') addNewTask(); });
+                clearCompletedBtn.addEventListener('click', clearCompleted);
+                clearAllBtn.addEventListener('click', clearAllCurrentDay);
+                filterBtns.forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+                dateSelector.addEventListener('change', e => setDate(e.target.value));
+                darkToggle.addEventListener('click', toggleDarkMode);
+                notifToggle.addEventListener('click', async () => {
+                    if (!isTestMode && Notification.permission === 'denied') {
+                        showNotificationBanner(translations[currentLang].notifDeniedAlert);
+                        return;
+                    }
+                    await requestNotificationPermission();
+                });
+                exportPDF.addEventListener('click', exportToPDF);
+                langToggleBtn.addEventListener('click', () => {
+                    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+                    localStorage.setItem('language', currentLang);
+                    applyLanguage();
+                });
+                saveReminderBtn.addEventListener('click', saveReminder);
+                clearReminderBtn.addEventListener('click', clearReminder);
+            }
+
+            function applyLanguage() {
+                const t = translations[currentLang];
+                if (dateLabelSpan) dateLabelSpan.innerText = t.dateLabel;
+                if (clearCompletedLabelSpan) clearCompletedLabelSpan.innerText = t.clearCompleted;
+                if (clearAllLabelSpan) clearAllLabelSpan.innerText = t.clearAll;
+                if (pdfLabelSpan) pdfLabelSpan.innerText = t.pdf;
+                if (filterAllBtn) filterAllBtn.innerText = t.filterAll;
+                if (filterActiveBtn) filterActiveBtn.innerText = t.filterActive;
+                if (filterCompletedBtnSpan) filterCompletedBtnSpan.innerText = t.filterCompleted;
+                if (taskInput) taskInput.placeholder = t.placeholder;
+                if (langLabelSpan) langLabelSpan.innerText = (currentLang === 'ar' ? t.langLabelAr : t.langLabelEn);
+                if (saveReminderTextSpan) saveReminderTextSpan.innerText = t.saveReminderText;
+                if (installTextSpan) installTextSpan.innerText = t.installText;
+                if (iosBannerTextSpan && t.iosInstallText) iosBannerTextSpan.innerHTML = t.iosInstallText;
+                document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+                document.documentElement.lang = currentLang;
+                updateAllDateInfo();
+                updateRemindersIndicator();
+                renderTasks();
+                if (!isTestMode && Notification.permission === 'denied') {
+                    showNotificationBanner(t.notifDeniedAlert);
+                } else {
+                    hideNotificationBanner();
+                }
+            }
+
+            function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m ===
+                    '<' ? '&lt;' : '>'); }
+
+            if (navigator.serviceWorker) {
+                navigator.serviceWorker.addEventListener('message', event => {
+                    if (event.data && event.data.type === 'GET_TASKS_FOR_REMINDER') {
+                        const tasks = getCurrentTasks();
+                        event.source.postMessage({ type: 'TASKS_FOR_REMINDER', tasks: tasks });
+                    }
+                });
+            }
+
+            async function init() {
+                const googleName = localStorage.getItem('userName');
+                const googleEmail = localStorage.getItem('userEmail') || localStorage.getItem('user_email');
+                const googlePicture = localStorage.getItem('userPicture');
+                const currentFilename = window.location.pathname.split('/').pop();
+
+                if (!googleName && currentFilename !== "index.html" && currentFilename !== "") {
+                    window.location.href = "index.html";
+                    return;
+                }
+
+                if (document.getElementById('navUserName')) document.getElementById('navUserName').textContent =
+                    googleName;
+                if (document.getElementById('navUserEmail')) document.getElementById('navUserEmail').textContent =
+                    googleEmail || "Google Account";
+                if (document.getElementById('navUserPhoto') && googlePicture) document.getElementById('navUserPhoto').src =
+                    googlePicture;
+
+                const logoutBtn = document.getElementById('logoutBtn');
+                if (logoutBtn) {
+                    logoutBtn.addEventListener('click', () => {
+                        localStorage.removeItem('userName');
+                        localStorage.removeItem('userEmail');
+                        localStorage.removeItem('userPicture');
+                        window.location.href = "index.html";
+                    });
+                }
+
+                const stored = localStorage.getItem('multiDayTasks');
+                if (stored) {
+                    try { tasksByDate = JSON.parse(stored); } catch (e) { tasksByDate = {}; }
+                }
+
+                const today = new Date().toLocaleDateString('en-CA');
+                currentDate = today;
+                dateSelector.value = currentDate;
+                if (!tasksByDate[currentDate]) tasksByDate[currentDate] = [];
+
+                applyLanguage();
+                startTimeInterval();
+                renderTasks();
+
+                setupRealtimeListener();
+
+                const count = await migrateIncompleteTasks(today);
+                if (count > 0) sendMigrationNotification(count);
+
+                if (localStorage.getItem('darkMode') === '1') setDarkMode(true);
+                else setDarkMode(false);
+
+                if (!isTestMode) {
+                    if (Notification.permission === 'denied') {
+                        showNotificationBanner(translations[currentLang].notifDeniedAlert);
+                        notifToggle.classList.add('disabled');
+                        notifToggle.classList.remove('active');
+                    } else if (Notification.permission === 'granted') {
+                        notifToggle.classList.add('active');
+                        notifToggle.classList.remove('disabled');
+                        hideNotificationBanner();
+                    }
+                } else {
+                    notifToggle.classList.add('active');
+                    notifToggle.classList.remove('disabled');
+                    hideNotificationBanner();
+                }
+
+                if (localStorage.getItem('reminderTime')) {
+                    reminderTime = localStorage.getItem('reminderTime');
+                    reminderTimeInput.value = reminderTime;
+                    lastReminderDate = localStorage.getItem('lastReminderDate');
+                }
+                scheduleReminderCheck();
+                updateRemindersIndicator();
+
+                if (dayCheckInterval) clearInterval(dayCheckInterval);
+                dayCheckInterval = setInterval(checkDayChange, 30000);
+
+                bindEvents();
+                setupPWA();
+                taskInput.focus();
+            }
+
+            window.addEventListener('beforeunload', () => {
+                if (timeInterval) clearInterval(timeInterval);
+                if (reminderTimeout) clearTimeout(reminderTimeout);
+                if (dayCheckInterval) clearInterval(dayCheckInterval);
+                if (unsubscribeSnapshot) {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+            });
+
+            init();
+        })();
+    </script>
+</body>
+</html>

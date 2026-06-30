@@ -1,0 +1,25 @@
+{
+  "name": "Task Mark",
+  "short_name": "Task Mark",
+  "description": "تطبيق إدارة المهام اليومية مع دعم اللغة العربية والإنجليزية والإشعارات والتذكيرات",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef2fa",
+  "theme_color": "#22c55e",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
