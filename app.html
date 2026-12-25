@@ -177,8 +177,13 @@
         .nav-btn:hover { background: var(--surface-2); color: var(--text); }
         .day-main { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 4px; }
         .day-week { font-size: 1.15rem; font-weight: 700; }
-        .day-date { font-size: 0.85rem; color: var(--muted); }
+        .day-date, .day-hijri { display: block; direction: rtl; }
+        .day-date { font-size: 0.88rem; color: var(--muted); }
         .day-hijri { font-size: 0.75rem; color: var(--faint); }
+        .day-date .num, .day-hijri .num { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+        .day-date .num#dDay { color: var(--text); font-weight: 700; }
+        .day-date .y { color: var(--faint); }
+        .day-hijri .h-suffix { font-size: 0.9em; }
 
         .day-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .chip {
@@ -492,7 +497,8 @@
         @media print {
             body { background: #fff; padding: 0; display: block; }
             .app { max-width: 100%; box-shadow: none; border: none; border-radius: 0; }
-            .topbar, .day-tools, .addrow, .filters, .foot, .row-more, .sheet-backdrop, .toast, .dialog-backdrop { display: none !important; }
+            .topbar, .day-tools, .addrow, .filters, .foot, .row-more, .sheet-backdrop, .toast, .dialog-backdrop, .nav-btn { display: none !important; }
+            .day-date .y, .day-hijri .h-year { display: inline !important; }
             .task { break-inside: avoid; box-shadow: none; }
             .check { border-color: #94a3b8 !important; }
             .task.done .check { background: #16a34a !important; border-color: #16a34a !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -530,7 +536,7 @@
                 </button>
                 <button class="day-main" id="dayMain" title="اذهب إلى اليوم">
                     <span class="day-week" id="dayWeek">--</span>
-                    <span class="day-date" id="dayDate">--</span>
+                    <span class="day-date" id="dayDate"><span class="num" id="dDay">--</span> <span id="dMonth"></span> <span class="num y" id="dYear"></span></span>
                     <span class="day-hijri" id="dayHijri">--</span>
                 </button>
                 <button class="nav-btn" id="nextDay" title="اليوم التالي" aria-label="اليوم التالي">
@@ -809,6 +815,33 @@
                     day: 'numeric', month: 'long', year: 'numeric'
                 });
             }
+            // the date is drawn as three separate pieces so the browser can never
+            // reorder the numbers: day first, then month, then year
+            function dateParts(iso) {
+                const d = parseISO(iso);
+                const loc = currentLang === 'ar' ? 'ar-EG' : 'en-US';
+                return {
+                    day: d.toLocaleDateString(loc, { day: 'numeric' }),
+                    month: d.toLocaleDateString(loc, { month: 'long' }),
+                    year: d.toLocaleDateString(loc, { year: 'numeric' })
+                };
+            }
+            function hijriParts(iso) {
+                const d = parseISO(iso);
+                try {
+                    const parts = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+                        day: 'numeric', month: 'long', year: 'numeric'
+                    }).formatToParts(d);
+                    const get = (type) => (parts.find((p) => p.type === type) || {}).value || '';
+                    return {
+                        day: get('day'),
+                        month: get('month'),
+                        year: get('year').replace(/\s*هـ?\s*$/, '').trim()
+                    };
+                } catch (e) { return null; }
+            }
+            // wraps a formatted date so it stays a single, un-reorderable run inside a sentence
+            const isolate = (text) => '\u2068' + text + '\u2069';
             function weekday(iso) {
                 return parseISO(iso).toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long' });
             }
@@ -836,13 +869,33 @@
 
             function renderDayHeader() {
                 $('dayWeek').textContent = weekday(currentDate);
-                $('dayDate').textContent = formatLong(currentDate);
-                $('dayHijri').textContent = hijri(currentDate);
+
+                /* day and month only on the card: the year is the piece the browser can
+                   reorder against the day, and a day planner does not need it here.
+                   The full date stays in the date picker, the print header and the
+                   screen-reader label. */
+                const p = dateParts(currentDate);
+                $('dDay').textContent = p.day;
+                $('dMonth').textContent = p.month;
+
+                const hijriLine = $('dayHijri');
+                const h = currentLang === 'ar' ? hijriParts(currentDate) : null;
+                if (h) {
+                    hijriLine.innerHTML =
+                        '<span class="num">' + escapeHtml(h.day) + '</span> ' +
+                        '<span>' + escapeHtml(h.month) + '</span>';
+                } else {
+                    hijriLine.textContent = hijri(currentDate);
+                }
+
                 dateSelector.value = currentDate;
+                $('dayMain').setAttribute('aria-label', weekday(currentDate) + ' ' + formatLong(currentDate));
+                $('dYear').textContent = ' ' + p.year;
+                $('dYear').style.display = 'none';
+                if (h) hijriLine.insertAdjacentHTML('beforeend', ' <span class="num h-year" style="display:none">' + escapeHtml(h.year) + ' هـ</span>');
                 $('todayChip').hidden = currentDate === todayStr;
-                const prev = $('prevDay'), next = $('nextDay');
-                prev.title = t().today + ' -1';
-                next.title = t().today + ' +1';
+                $('prevDay').title = t().today + ' -1';
+                $('nextDay').title = t().today + ' +1';
             }
 
             function tickClock() {
@@ -989,7 +1042,7 @@
 
             async function clearDay() {
                 if (!listFor(currentDate).length) { toast(t().emptyAll); return; }
-                const ok = await confirmDialog({ title: t().confirmClearAllTitle, body: t().confirmClearAll(formatLong(currentDate)), confirmLabel: t().del });
+                const ok = await confirmDialog({ title: t().confirmClearAllTitle, body: t().confirmClearAll(isolate(formatLong(currentDate))), confirmLabel: t().del });
                 if (!ok) return;
                 setList(currentDate, []);
                 renderTasks();
@@ -1132,6 +1185,9 @@
                 document.querySelectorAll('.seg').forEach((b) => {
                     const key = b.dataset.filter;
                     b.textContent = key === 'all' ? tr.all : key === 'active' ? tr.active : tr.completed;
+                });
+                document.querySelectorAll('.day-date, .day-hijri').forEach((el) => {
+                    el.style.direction = currentLang === 'ar' ? 'rtl' : 'ltr';
                 });
                 $('moreBtn').title = tr.more;
                 $('moreBtn').setAttribute('aria-label', tr.more);
