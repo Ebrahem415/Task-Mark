@@ -2443,14 +2443,23 @@
                     });
                 }
 
-                /* tasks: namespaced key first, then one-time import of the old global key */
+                /* tasks: namespaced key first, then a one-time import of older storage
+                   (the pre-update global key, or a device bucket from before an account had an email) */
                 let stored = readJSON(KEY('tasks'), null);
                 if (!stored) {
-                    const legacy = readJSON('multiDayTasks', null);
-                    if (legacy && typeof legacy === 'object') {
-                        stored = legacy;
+                    let source = readJSON('multiDayTasks', null);
+                    if (!source && ACCOUNT_KEY !== 'local') {
+                        // only adopt the email-less bucket when no other account has data here
+                        const otherAccounts = Object.keys(localStorage).filter(
+                            (k) => /^tm:.+:tasks$/.test(k) && k !== KEY('tasks') && k !== 'tm:local:tasks'
+                        );
+                        if (!otherAccounts.length) source = readJSON('tm:local:tasks', null);
+                    }
+                    if (source && typeof source === 'object') {
+                        stored = source;
                         writeJSON(KEY('tasks'), stored);
                         localStorage.removeItem('multiDayTasks');
+                        if (ACCOUNT_KEY !== 'local') localStorage.removeItem('tm:local:tasks');
                     }
                 }
                 tasksByDate = (stored && typeof stored === 'object') ? stored : {};
