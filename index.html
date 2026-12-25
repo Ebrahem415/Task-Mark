@@ -2,22 +2,21 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>تسجيل الدخول - Task Mark ✓</title>
 
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
     <style>
-        /* اقتباس كامل لمتغيرات الألوان والتصميم من تطبيقك */
         :root {
             --bg-gradient: linear-gradient(145deg, #eef2fa 0%, #dce5f0 100%);
             --card-bg: rgba(255, 255, 255, 0.98);
             --text-primary: #1a2a44;
             --text-secondary: #4a5a70;
-            --text-tertiary: #5c6f8c;
             --shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.2);
         }
         .dark {
@@ -25,22 +24,16 @@
             --card-bg: rgba(30, 41, 59, 0.98);
             --text-primary: #e2e8f0;
             --text-secondary: #cbd5e1;
-            --text-tertiary: #94a3b8;
             --shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.5);
         }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             background: var(--bg-gradient);
             font-family: 'Cairo', sans-serif;
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 100vh;
+            min-height: 100vh;
             color: var(--text-primary);
             padding: 1.5rem;
         }
@@ -53,30 +46,32 @@
             overflow: hidden;
             padding: 2.5rem 2rem;
             text-align: center;
-            transition: all 0.2s;
         }
-        .logo-container {
-            margin-bottom: 1.5rem;
-        }
-        .logo-img {
-            max-width: 90px;
-            height: auto;
-        }
-        h1 {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin-bottom: 0.5rem;
-        }
-        p {
+        .logo-container { margin-bottom: 1.5rem; }
+        .logo-img { max-width: 90px; height: auto; }
+        h1 { font-size: 1.8rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem; }
+        p { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 2rem; }
+        .btn-wrapper { display: flex; justify-content: center; margin-top: 10px; min-height: 44px; }
+        .hint {
+            display: none;
+            margin-top: 1.4rem;
+            font-size: 0.85rem;
+            line-height: 1.7;
             color: var(--text-secondary);
-            font-size: 0.95rem;
-            margin-bottom: 2.5rem;
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            border-radius: 1rem;
+            padding: 0.8rem 1rem;
+            text-align: right;
         }
-        .btn-wrapper {
-            display: flex;
-            justify-content: center;
-            margin-top: 10px;
+        .hint.show { display: block; }
+        .local-link {
+            display: inline-block;
+            margin-top: 1.2rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-decoration: underline;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -89,21 +84,26 @@
 
         <h1>Task Mark</h1>
         <p>سجل دخولك الآن لتنظيم مهامك اليومية وزيادة إنتاجيتك.</p>
-        
-        <div class="btn-wrapper">
-          <div class="g_id_signin"
-               data-type="standard"
-               data-size="large"
-               data-theme="filled_blue"
-               data-text="signin_with"
-               data-shape="pill"
-               data-logo_alignment="left"
-               data-width="300">
-          </div>
-        </div>
-    </div>
 
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+        <div class="btn-wrapper">
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-size="large"
+                 data-theme="filled_blue"
+                 data-text="signin_with"
+                 data-shape="pill"
+                 data-logo_alignment="left"
+                 data-width="300">
+            </div>
+        </div>
+
+        <div class="hint" id="signInHint">
+            زر جوجل مش ظاهر؟ جرّب تفتح الصفحة في Chrome، أو اسمح بالكوكيز للطرف التالت،
+            أو استخدم رابط الدخول المحلي تحت.
+        </div>
+
+        <a class="local-link" id="localLink">الدخول بدون جوجل على هذا الجهاز</a>
+    </div>
 
     <div id="g_id_onload"
          data-client_id="576403120388-tqksu75mdutue6japou8un0mj0netsvi.apps.googleusercontent.com"
@@ -111,32 +111,65 @@
          data-auto_prompt="false">
     </div>
 
+    <script src="https://accounts.google.com/gsi/client" async defer onerror="showSignInHint()"></script>
+
     <script>
-      // مزامنة الوضع الليلي تلقائياً مع المتصفح مثل مشروعك
-      if (localStorage.getItem('darkMode') === '1') {
-          document.body.classList.add('dark');
-      }
+        // مزامنة الوضع الليلي مع التطبيق
+        if (localStorage.getItem('darkMode') === '1') {
+            document.body.classList.add('dark');
+        }
 
-      function handleCredentialResponse(response) {
-         const responsePayload = parseJwt(response.credential);
-         
-         // حفظ الاسم والصورة لاستخدامهما في التطبيق لاحقاً عند الحاجة
-         localStorage.setItem('userName', responsePayload.name);
-         localStorage.setItem('userPicture', responsePayload.picture);
-         
-         // الانتقال الفوري لصفحة المهام الخاصة بك
-         window.location.href = "Task Mark.html";
-      }
+        var APP_PAGE = 'app.html';
 
-      // دالة فك التشفير
-      function parseJwt (token) {
-        var base64Url = token.split('.')[1];
-        var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-        }).join(''));
-        return JSON.parse(jsonPayload);
-      }
+        function showSignInHint() {
+            var hint = document.getElementById('signInHint');
+            if (hint) hint.classList.add('show');
+        }
+
+        // لو داخل قبل كده، ادخل التطبيق على طول بدل ما تعيد تسجيل الدخول
+        if (localStorage.getItem('userName')) {
+            window.location.replace(APP_PAGE);
+        }
+
+        function handleCredentialResponse(response) {
+            var payload;
+            try {
+                payload = parseJwt(response.credential);
+            } catch (e) {
+                showSignInHint();
+                return;
+            }
+            if (!payload || !payload.email) {
+                showSignInHint();
+                return;
+            }
+            localStorage.setItem('userName', payload.name || payload.email);
+            localStorage.setItem('userEmail', payload.email);
+            if (payload.picture) localStorage.setItem('userPicture', payload.picture);
+            if (payload.sub) localStorage.setItem('userSub', payload.sub);
+            window.location.replace(APP_PAGE);
+        }
+
+        function parseJwt(token) {
+            var base64Url = token.split('.')[1];
+            var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function (c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            return JSON.parse(jsonPayload);
+        }
+
+        // لو زر جوجل مش اترسم في 6 ثواني، ورّي البديل
+        setTimeout(function () {
+            var wrap = document.querySelector('.btn-wrapper');
+            if (!wrap || !wrap.querySelector('iframe, div[role="button"]')) showSignInHint();
+        }, 6000);
+
+        document.getElementById('localLink').addEventListener('click', function () {
+            localStorage.setItem('userName', localStorage.getItem('userName') || 'حساب محلي');
+            localStorage.setItem('userEmail', localStorage.getItem('userEmail') || 'local@device');
+            window.location.replace(APP_PAGE);
+        });
     </script>
 
 </body>

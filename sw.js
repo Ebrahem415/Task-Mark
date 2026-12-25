@@ -1,164 +1,141 @@
 /**
  * ============================================================
- * Service Worker لتطبيق Task Mark
- * - استراتيجية تخزين مؤقت: Stale-While-Revalidate
- * - دعم الإشعارات المباشرة والدفع (Push)
- * - دعم التحديث الدوري في الخلفية (Periodic Background Sync)
+ * Task Mark — Service Worker
+ * - App shell cache (offline first load)
+ * - Only same-origin GET requests are touched (never the CDN,
+ *   never cross-origin APIs)
+ * - Notification display + push + periodic background sync
  * ============================================================
  */
 
-const CACHE_NAME = 'taskmark-v3';
-const urlsToCache = [
+const CACHE_NAME = 'taskmark-v4';
+const APP_SHELL = [
   './',
   './index.html',
-  './Task%20Mark.html',
+  './app.html',
   './manifest.json',
-  './logo.png'
+  './logo.png',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
-// ------------------------------------------------------------------
-// تثبيت الـ SW وتخزين الملفات الأساسية في الكاش
-// ------------------------------------------------------------------
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      console.log('[SW] Caching app shell');
-      return cache.addAll(urlsToCache);
-    })
+    caches.open(CACHE_NAME).then(cache =>
+      // each file on its own: one missing file must not break the whole install
+      Promise.all(APP_SHELL.map(url =>
+        cache.add(new Request(url, { cache: 'reload' })).catch(err => {
+          console.warn('[SW] could not cache', url, err && err.message);
+        })
+      ))
+    ).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
-// ------------------------------------------------------------------
-// تفعيل الـ SW وتنظيف الكاش القديم
-// ------------------------------------------------------------------
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.map(cache => {
-          if (cache !== CACHE_NAME) {
-            console.log('[SW] Removing old cache:', cache);
-            return caches.delete(cache);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then(names => Promise.all(names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))))
+      .then(() => self.clients.claim())
   );
 });
 
-// ------------------------------------------------------------------
-// استراتيجية Stale-While-Revalidate
-// ------------------------------------------------------------------
+// ------------------------------------------------------------
+// Fetch: same-origin GET only, stale-while-revalidate,
+// with an offline navigation fallback to the app shell.
+// ------------------------------------------------------------
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // let the network handle CDNs and APIs
 
   event.respondWith(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.match(event.request).then(cachedResponse => {
-        const fetchPromise = fetch(event.request)
-          .then(networkResponse => {
-            if (networkResponse && networkResponse.status === 200) {
-              cache.put(event.request, networkResponse.clone());
-            }
-            return networkResponse;
+    caches.open(CACHE_NAME).then(cache =>
+      cache.match(req).then(cached => {
+        const network = fetch(req)
+          .then(res => {
+            if (res && res.status === 200 && res.type === 'basic') cache.put(req, res.clone());
+            return res;
           })
-          .catch(() => {});
-        return cachedResponse || fetchPromise;
-      });
-    })
+          .catch(() => cached);
+        if (cached) return cached;
+        return network.then(res => {
+          if (res) return res;
+          if (req.mode === 'navigate') return cache.match('./index.html');
+          return Response.error();
+        });
+      })
+    )
   );
 });
 
-// ------------------------------------------------------------------
-// معالجة الرسائل القادمة من واجهة المستخدم
-// ------------------------------------------------------------------
+// ------------------------------------------------------------
+// Messages from the page
+// ------------------------------------------------------------
 self.addEventListener('message', event => {
-  if (!event.data) return;
-
-  if (event.data.type === 'SHOW_NOTIFICATION') {
-    showNotification(event.data.title, event.data.body, event.data.icon);
-  }
-
-  if (event.data.type === 'SET_REMINDER') {
-    console.log('[SW] Reminder time set to:', event.data.time);
-  }
-
-  if (event.data.type === 'CLEAR_REMINDER') {
-    console.log('[SW] Reminder cleared');
+  const data = event.data || {};
+  if (data.type === 'SHOW_NOTIFICATION') {
+    showNotification(data.title, data.body, data.icon);
   }
 });
 
-// ------------------------------------------------------------------
-// دالة مساعدة لعرض الإشعارات
-// ------------------------------------------------------------------
 function showNotification(title, body, icon) {
-  self.registration.showNotification(title, {
-    body: body,
-    icon: icon || 'logo.png',
+  return self.registration.showNotification(title || 'Task Mark', {
+    body: body || '',
+    icon: icon || './icon-192.png',
+    badge: './icon-192.png',
     vibrate: [200, 100, 200],
-    requireInteraction: true,
-    tag: 'task-reminder'
+    tag: 'task-reminder',
+    renotify: true
   });
 }
 
-// ------------------------------------------------------------------
-// دعم إشعارات الدفع (Push)
-// ------------------------------------------------------------------
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const client of list) {
+        if ('focus' in client) return client.focus();
+      }
+      return self.clients.openWindow('./app.html');
+    })
+  );
+});
+
+// ------------------------------------------------------------
+// Push support
+// ------------------------------------------------------------
 self.addEventListener('push', event => {
-  const data = event.data ? event.data.json() : {};
-  const title = data.title || 'Task Mark';
-  const body = data.body || 'لديك تذكير جديد';
-  self.registration.showNotification(title, {
-    body: body,
-    icon: data.icon || 'logo.png',
-    vibrate: [200, 100, 200],
-    requireInteraction: true,
-    tag: 'push-notification'
-  });
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  event.waitUntil(showNotification(data.title || 'Task Mark', data.body || 'لديك تذكير جديد', data.icon));
 });
 
-// ------------------------------------------------------------------
-// 🆕 التحديث الدوري في الخلفية (Periodic Background Sync)
-// ------------------------------------------------------------------
+// ------------------------------------------------------------
+// Periodic background sync (best effort, Chrome only)
+// ------------------------------------------------------------
 self.addEventListener('periodicsync', event => {
-  if (event.tag === 'check-tasks') {
-    console.log('[PeriodicSync] بدء فحص المهام...');
-    event.waitUntil(doBackgroundTaskCheck());
-  }
+  if (event.tag !== 'check-tasks') return;
+  event.waitUntil(doBackgroundTaskCheck());
 });
 
-// دالة فحص المهام من IndexedDB أو من الكاش وإظهار إشعار إن وجدت مهام
 function doBackgroundTaskCheck() {
-  // في بيئة SW لا نستطيع الوصول المباشر لـ localStorage، لذا نستخدم IndexedDB
-  // سنقوم بإرسال رسالة إلى جميع العملاء (clients) ليطلب منهم أحدث بيانات المهام
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
-    if (clients.length === 0) {
-      // لا توجد نوافذ مفتوحة - يمكن الاعتماد على IndexedDB مخزنة مسبقاً
-      // سنستخدم دالة مساعدة لجلب المهام من IndexedDB (غير منفذة هنا، اختيارية)
-      console.log('[PeriodicSync] لا توجد نوافذ مفتوحة، تخطي الفحص');
-      return;
-    }
-    // إرسال طلب لجميع الصفحات المفتوحة
-    return Promise.all(clients.map(client => {
-      return new Promise(resolve => {
-        const messageChannel = new MessageChannel();
-        messageChannel.port1.onmessage = (event) => {
-          if (event.data && event.data.type === 'TASKS_FOR_REMINDER') {
-            const tasks = event.data.tasks || [];
-            const incompleteCount = tasks.filter(t => !t.completed).length;
-            if (incompleteCount > 0) {
-              showNotification(
-                '📋 تذكير المهام',
-                `لديك ${incompleteCount} مهمة غير مكتملة اليوم. قم بإنجازها!`,
-                'logo.png'
-              );
-            }
-          }
-          resolve();
-        };
-        client.postMessage({ type: 'GET_TASKS_FOR_REMINDER' }, [messageChannel.port2]);
-      });
-    }));
+    if (!clients.length) return;
+    return Promise.all(clients.map(client => new Promise(resolve => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = event => {
+        const tasks = (event.data && event.data.tasks) || [];
+        const pending = tasks.filter(t => !t.completed).length;
+        if (pending > 0) {
+          showNotification('تذكير المهام', `لديك ${pending} مهمة غير مكتملة اليوم.`, './icon-192.png');
+        }
+        resolve();
+      };
+      client.postMessage({ type: 'GET_TASKS_FOR_REMINDER' }, [channel.port2]);
+      setTimeout(resolve, 2000);
+    })));
   });
 }
