@@ -124,10 +124,31 @@
             };
 
             /* ---------------- storage ---------------- */
-            const ACCOUNT_EMAIL = (localStorage.getItem('userEmail') || localStorage.getItem('user_email') || '').trim();
-            const ACCOUNT_NAME = localStorage.getItem('userName') || '';
-            const ACCOUNT_KEY = ACCOUNT_EMAIL ? ACCOUNT_EMAIL.toLowerCase().replace(/[^a-z0-9@._-]/g, '_') : 'local';
+            /* preview builds run on their own storage namespace so they never touch the real account */
+            const IS_PREVIEW = /(^|\/)preview-[a-z]+\.html$/.test(window.location.pathname);
+            const ACCOUNT_EMAIL = (localStorage.getItem('userEmail') || localStorage.getItem('user_email') || '').trim()
+                || (IS_PREVIEW ? 'heka01020268132@gmail.com' : '');
+            const ACCOUNT_NAME = IS_PREVIEW ? 'Ebrahem Mohamed' : (localStorage.getItem('userName') || '');
+            const ACCOUNT_KEY = IS_PREVIEW ? 'preview-demo' : (ACCOUNT_EMAIL ? ACCOUNT_EMAIL.toLowerCase().replace(/[^a-z0-9@._-]/g, '_') : 'local');
             const KEY = (name) => 'tm:' + ACCOUNT_KEY + ':' + name;
+
+            if (IS_PREVIEW) {
+                try {
+                    if (!localStorage.getItem(KEY('tasks'))) {
+                        const demoDay = new Date().toLocaleDateString('en-CA');
+                        const demo = {};
+                        demo[demoDay] = [
+                            { id: 'demo1', text: 'مراجعة درس الفيزياء', completed: true, order: 0 },
+                            { id: 'demo2', text: 'حل مسائل الرياضة صفحة ٤٢', completed: false, order: 1 },
+                            { id: 'demo3', text: 'Review React hooks', completed: false, order: 2 },
+                            { id: 'demo4', text: 'مراجعة سورة الملك', completed: false, order: 3 }
+                        ];
+                        localStorage.setItem(KEY('tasks'), JSON.stringify(demo));
+                        localStorage.setItem(KEY('lastMigration'), demoDay);
+                        if (!localStorage.getItem(KEY('reminderTime'))) localStorage.setItem(KEY('reminderTime'), '20:00');
+                    }
+                } catch (e) {}
+            }
 
             function readJSON(key, fallback) {
                 try {
