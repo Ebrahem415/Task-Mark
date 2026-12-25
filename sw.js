@@ -8,7 +8,7 @@
  * ============================================================
  */
 
-const CACHE_NAME = 'taskmark-v5';
+const CACHE_NAME = 'taskmark-v6';
 const APP_SHELL = [
   './',
   './index.html',
